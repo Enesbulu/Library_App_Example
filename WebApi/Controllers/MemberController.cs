@@ -1,4 +1,5 @@
 ﻿using Entity.Modals;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Repositories.Contracts;
 
@@ -86,6 +87,43 @@ namespace WebApi.Controllers
             }
         }
 
+
+        [HttpDelete("{id:int}")]
+        public IActionResult DeleteOneMember([FromRoute(Name = "id")] int id)
+        {
+            try
+            {
+                Member member = _repositoryManager.Member.GetOneMemberById(id, false);
+                if (member is null) return NotFound(); //404
+
+                _repositoryManager.Member.DeleteOneMember(member);
+                _repositoryManager.Save();
+                return NoContent(); //204
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        [HttpPatch("id:int")]
+        public IActionResult PartialUpdateOneBook([FromRoute(Name = "id")] int id, [FromBody] JsonPatchDocument<Member> memberPatch)
+        {
+            try
+            {
+                Member member = _repositoryManager.Member.GetOneMemberById(id, true);
+                if (member is null) return NotFound();
+                if (id != member.Id) BadRequest();
+                memberPatch.ApplyTo(member);
+                _repositoryManager.Member.UpdateOneMember(member);
+                return NoContent();
+            }
+            catch (Exception)
+            {
+
+                throw;
+            }
+        }
 
     }
 }
