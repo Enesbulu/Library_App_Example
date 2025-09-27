@@ -1,0 +1,6 @@
+@WbApi_8_HostAddress = http://localhost:5237
+
+GET {{WbApi_8_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
