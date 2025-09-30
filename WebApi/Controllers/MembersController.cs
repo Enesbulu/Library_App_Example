@@ -1,19 +1,19 @@
 ﻿using Entity.Modals;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
-using Repositories.Contracts;
+using Services.Concrats;
 
 namespace WebApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class MemberController : ControllerBase
+    public class MembersController : ControllerBase
     {
-        private readonly IRepositoryManager _repositoryManager;
+        private readonly IServiceManager _serviceManager;
 
-        public MemberController(IRepositoryManager repositoryManager)
+        public MembersController(IServiceManager serviceManager)
         {
-            _repositoryManager = repositoryManager;
+            _serviceManager = serviceManager;
         }
 
         [HttpGet]
@@ -21,7 +21,7 @@ namespace WebApi.Controllers
         {
             try
             {
-                var members = _repositoryManager.Member.GetAllMembers(trackChanges: false).ToList();
+                var members = _serviceManager.MemberService.GetAllMembers(trackChanges: false);
                 return Ok(members);
             }
 
@@ -36,9 +36,8 @@ namespace WebApi.Controllers
         {
             try
             {
-                var member = _repositoryManager.Member.GetOneMemberById(id, false);
+                var member = _serviceManager.MemberService.GetOneMemberById(id, false);
                 if (member is null) return NotFound(); //404
-
                 return Ok(member);
             }
             catch (Exception ex)
@@ -53,8 +52,7 @@ namespace WebApi.Controllers
             try
             {
                 if (member is null) return BadRequest("Member object is null"); //400
-                _repositoryManager.Member.CreateOneMember(member);
-                _repositoryManager.Save();
+                _serviceManager.MemberService.CreateOneMember(member);
                 return StatusCode(201, member); //201
             }
             catch (Exception ex)
@@ -68,17 +66,8 @@ namespace WebApi.Controllers
         {
             try
             {
-                if (member is null) return BadRequest("Member object is null"); //400
-                var entity = _repositoryManager.Member.GetOneMemberById(id, false);
-                if (entity is null) return NotFound(); //404
-                if (id != member.Id) return BadRequest("Id does not match"); //400
-
-                entity.FirstName = member.FirstName;
-                entity.LastName = member.LastName;
-                entity.Email = member.Email;
-                entity.PhoneNumber = member.PhoneNumber;
-
-                _repositoryManager.Save();
+                var entity = _serviceManager.MemberService.GetOneMemberById(id, false);
+                _serviceManager.MemberService.UpdateOneMember(id, member, true);
                 return Ok();
             }
             catch (Exception)
@@ -93,11 +82,9 @@ namespace WebApi.Controllers
         {
             try
             {
-                Member member = _repositoryManager.Member.GetOneMemberById(id, false);
-                if (member is null) return NotFound(); //404
+                Member member = _serviceManager.MemberService.GetOneMemberById(id, false);
 
-                _repositoryManager.Member.DeleteOneMember(member);
-                _repositoryManager.Save();
+                _serviceManager.MemberService.DeleteOneMember(id,true);
                 return NoContent(); //204
             }
             catch (Exception)
@@ -111,16 +98,15 @@ namespace WebApi.Controllers
         {
             try
             {
-                Member member = _repositoryManager.Member.GetOneMemberById(id, true);
+                Member member = _serviceManager.MemberService.GetOneMemberById(id, true);
                 if (member is null) return NotFound();
                 if (id != member.Id) BadRequest();
                 memberPatch.ApplyTo(member);
-                _repositoryManager.Member.UpdateOneMember(member);
+                _serviceManager.MemberService.UpdateOneMember(id,member,true);
                 return NoContent();
             }
             catch (Exception)
             {
-
                 throw;
             }
         }

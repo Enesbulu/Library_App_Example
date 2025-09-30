@@ -1,7 +1,7 @@
 ﻿using Entity.Modals;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
-using Repositories.Contracts;
+using Services.Concrats;
 
 namespace WebApi.Controllers
 {
@@ -9,11 +9,11 @@ namespace WebApi.Controllers
     [ApiController]
     public class AuthorsController : ControllerBase
     {
-        private readonly IRepositoryManager _repositoryManager;
+        private readonly IServiceManager _serviceManager;
 
-        public AuthorsController(IRepositoryManager repositoryManager)
+        public AuthorsController(IServiceManager serviceManager)
         {
-            _repositoryManager = repositoryManager;
+            _serviceManager = serviceManager;
         }
 
         [HttpGet]
@@ -21,7 +21,7 @@ namespace WebApi.Controllers
         {
             try
             {
-                var author = _repositoryManager.Author.GetAllAuthors(trackChanges: false).ToList();
+                var author = _serviceManager.AuthorService.GetAllAuthors(trackChanges: false);
                 return Ok(author);
             }
             catch (Exception ex)
@@ -35,7 +35,7 @@ namespace WebApi.Controllers
         {
             try
             {
-                var author = _repositoryManager.Author.GetOneAuthorById(id, false);
+                var author = _serviceManager.AuthorService.GetOneAuthorById(id, false);
                 if (author is null) return NotFound(); //404
                 return Ok(author);
             }
@@ -51,8 +51,7 @@ namespace WebApi.Controllers
             try
             {
                 if (author is null) return BadRequest("Author object is null"); //400
-                _repositoryManager.Author.CreateOneAuthor(author);
-                _repositoryManager.Save();
+                _serviceManager.AuthorService.CreateOneAuthor(author);
                 return StatusCode(201, author); //201
             }
             catch (Exception ex)
@@ -66,16 +65,8 @@ namespace WebApi.Controllers
         {
             try
             {
-                var entity = _repositoryManager.Author.GetOneAuthorById(id, true);
-                if (entity is null) return NotFound();
-                if (id != author.Id) return BadRequest();
-
-                entity.FirstName = author.FirstName;
-                entity.LastName = author.LastName;
-                entity.Biography = author.Biography;
-                entity.BirthDate = author.BirthDate;
-                entity.Books = author.Books;
-                _repositoryManager.Save();
+                var entity = _serviceManager.AuthorService.GetOneAuthorById(id, true);
+                _serviceManager.AuthorService.UpdateOneAuthor(id, author, true);
                 return Ok();
             }
             catch (Exception ex)
@@ -89,10 +80,8 @@ namespace WebApi.Controllers
         {
             try
             {
-                var author = _repositoryManager.Author.GetOneAuthorById(id, true);
-                if (author is null) return NotFound();
-                _repositoryManager.Author.DeleteOneAuthor(author);
-                _repositoryManager.Save();
+                var author = _serviceManager.AuthorService.GetOneAuthorById(id, true);
+                _serviceManager.AuthorService.DeleteOneAuthor(id: id, trackChanges: true);
                 return NoContent();
             }
             catch (Exception ex)
@@ -106,10 +95,10 @@ namespace WebApi.Controllers
         {
             try
             {
-                var entity = _repositoryManager.Author.GetOneAuthorById(id, true);
+                var entity = _serviceManager.AuthorService.GetOneAuthorById(id, true);
                 if (entity is null) return NotFound();
                 authorPatch.ApplyTo(entity);
-                _repositoryManager.Author.Update(entity);
+                _serviceManager.AuthorService.UpdateOneAuthor(id: id, author: entity, trackChanges: true);
                 return NoContent();
             }
             catch (Exception ex)
