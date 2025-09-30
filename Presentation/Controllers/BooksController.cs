@@ -1,10 +1,11 @@
 ﻿using Entity.Modals;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Repositories.Contracts;
 using Services.Concrats;
 
-namespace WebApi.Controllers
+namespace Presentation.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
@@ -22,7 +23,7 @@ namespace WebApi.Controllers
         {
             try
             {
-                var books = _serviceManager.BookService.GetAllBooks(trackChanges: false); 
+                var books = _serviceManager.BookService.GetAllBooks(trackChanges: false);
                 return Ok(books);
             }
             catch (Exception ex)
@@ -120,4 +121,3 @@ namespace WebApi.Controllers
 
     }
 }
- 
